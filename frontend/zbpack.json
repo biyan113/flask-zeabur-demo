@@ -1,0 +1,8 @@
+{
+  "framework": "static",
+  "service_type": "frontend",
+  "build_command": "",
+  "start_command": "nginx -g 'daemon off;'",
+  "install_command": "",
+  "static_output_dir": "."
+}

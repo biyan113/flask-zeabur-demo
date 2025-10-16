@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flask 用户管理系统</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        .form-section {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 5px;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        input[type="text"], input[type="email"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 10px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        button.delete {
+            background: #dc3545;
+        }
+        button.delete:hover {
+            background: #c82333;
+        }
+        button.edit {
+            background: #28a745;
+        }
+        button.edit:hover {
+            background: #218838;
+        }
+        .users-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        .users-table th, .users-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        .users-table th {
+            background-color: #f8f9fa;
+            font-weight: bold;
+        }
+        .users-table tr:hover {
+            background-color: #f5f5f5;
+        }
+        .message {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .success {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .loading {
+            text-align: center;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Flask 用户管理系统</h1>
+        
+        <div id="message"></div>
+
+        <div class="form-section">
+            <h2 id="form-title">添加新用户</h2>
+            <form id="user-form">
+                <input type="hidden" id="user-id">
+                <div class="form-group">
+                    <label for="name">姓名:</label>
+                    <input type="text" id="name" required>
+                </div>
+                <div class="form-group">
+                    <label for="email">邮箱:</label>
+                    <input type="email" id="email" required>
+                </div>
+                <button type="submit" id="submit-btn">添加用户</button>
+                <button type="button" id="cancel-btn" onclick="cancelEdit()" style="display: none;">取消</button>
+            </form>
+        </div>
+
+        <div class="users-section">
+            <h2>用户列表</h2>
+            <div id="loading" class="loading" style="display: none;">加载中...</div>
+            <table class="users-table" id="users-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>姓名</th>
+                        <th>邮箱</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="users-tbody">
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api';
+        let isEditing = false;
+
+        // 页面加载时获取用户列表
+        document.addEventListener('DOMContentLoaded', function() {
+            loadUsers();
+        });
+
+        // 表单提交处理
+        document.getElementById('user-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = {
+                name: document.getElementById('name').value.trim(),
+                email: document.getElementById('email').value.trim()
+            };
+
+            if (!formData.name || !formData.email) {
+                showMessage('请填写所有必要字段', 'error');
+                return;
+            }
+
+            if (isEditing) {
+                updateUser();
+            } else {
+                createUser(formData);
+            }
+        });
+
+        // 创建用户
+        function createUser(userData) {
+            fetch(`${API_BASE}/users`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(userData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    showMessage(data.error, 'error');
+                } else {
+                    showMessage('用户创建成功!', 'success');
+                    document.getElementById('user-form').reset();
+                    loadUsers();
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showMessage('创建用户时发生错误', 'error');
+            });
+        }
+
+        // 加载用户列表
+        function loadUsers() {
+            document.getElementById('loading').style.display = 'block';
+            
+            fetch(`${API_BASE}/users`)
+                .then(response => response.json())
+                .then(users => {
+                    displayUsers(users);
+                    document.getElementById('loading').style.display = 'none';
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showMessage('加载用户列表时发生错误', 'error');
+                    document.getElementById('loading').style.display = 'none';
+                });
+        }
+
+        // 显示用户列表
+        function displayUsers(users) {
+            const tbody = document.getElementById('users-tbody');
+            tbody.innerHTML = '';
+
+            if (users.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: #666;">暂无用户数据</td></tr>';
+                return;
+            }
+
+            users.forEach(user => {
+                const row = document.createElement('tr');
+                const createdAt = new Date(user.created_at).toLocaleString('zh-CN');
+                
+                row.innerHTML = `
+                    <td>${user.id}</td>
+                    <td>${user.name}</td>
+                    <td>${user.email}</td>
+                    <td>${createdAt}</td>
+                    <td>
+                        <button class="edit" onclick="editUser(${user.id})">编辑</button>
+                        <button class="delete" onclick="deleteUser(${user.id})">删除</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // 编辑用户
+        function editUser(userId) {
+            fetch(`${API_BASE}/users/${userId}`)
+                .then(response => response.json())
+                .then(user => {
+                    document.getElementById('user-id').value = user.id;
+                    document.getElementById('name').value = user.name;
+                    document.getElementById('email').value = user.email;
+                    document.getElementById('form-title').textContent = '编辑用户';
+                    document.getElementById('submit-btn').textContent = '更新用户';
+                    document.getElementById('cancel-btn').style.display = 'inline-block';
+                    isEditing = true;
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showMessage('获取用户信息时发生错误', 'error');
+                });
+        }
+
+        // 更新用户
+        function updateUser() {
+            const userId = document.getElementById('user-id').value;
+            const userData = {
+                name: document.getElementById('name').value.trim(),
+                email: document.getElementById('email').value.trim()
+            };
+
+            fetch(`${API_BASE}/users/${userId}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(userData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    showMessage(data.error, 'error');
+                } else {
+                    showMessage('用户更新成功!', 'success');
+                    cancelEdit();
+                    loadUsers();
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showMessage('更新用户时发生错误', 'error');
+            });
+        }
+
+        // 删除用户
+        function deleteUser(userId) {
+            if (!confirm('确定要删除这个用户吗？')) {
+                return;
+            }
+
+            fetch(`${API_BASE}/users/${userId}`, {
+                method: 'DELETE'
+            })
+            .then(response => {
+                if (response.ok) {
+                    showMessage('用户删除成功!', 'success');
+                    loadUsers();
+                } else {
+                    showMessage('删除用户时发生错误', 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showMessage('删除用户时发生错误', 'error');
+            });
+        }
+
+        // 取消编辑
+        function cancelEdit() {
+            document.getElementById('user-form').reset();
+            document.getElementById('user-id').value = '';
+            document.getElementById('form-title').textContent = '添加新用户';
+            document.getElementById('submit-btn').textContent = '添加用户';
+            document.getElementById('cancel-btn').style.display = 'none';
+            isEditing = false;
+        }
+
+        // 显示消息
+        function showMessage(message, type) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.className = `message ${type}`;
+            messageDiv.textContent = message;
+            messageDiv.style.display = 'block';
+            
+            setTimeout(() => {
+                messageDiv.style.display = 'none';
+            }, 5000);
+        }
+    </script>
+</body>
+</html>

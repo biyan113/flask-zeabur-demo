@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flask 用户管理系统 - 前后端分离版</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Flask 用户管理系统</h1>
+        <p class="subtitle">前后端分离部署演示</p>
+        
+        <div id="message"></div>
+
+        <div class="form-section">
+            <h2 id="form-title">添加新用户</h2>
+            <form id="user-form">
+                <input type="hidden" id="user-id">
+                <div class="form-group">
+                    <label for="name">姓名:</label>
+                    <input type="text" id="name" required>
+                </div>
+                <div class="form-group">
+                    <label for="email">邮箱:</label>
+                    <input type="email" id="email" required>
+                </div>
+                <button type="submit" id="submit-btn">添加用户</button>
+                <button type="button" id="cancel-btn" onclick="cancelEdit()" style="display: none;">取消</button>
+            </form>
+        </div>
+
+        <div class="users-section">
+            <h2>用户列表</h2>
+            <div id="loading" class="loading" style="display: none;">加载中...</div>
+            <table class="users-table" id="users-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>姓名</th>
+                        <th>邮箱</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="users-tbody">
+                </tbody>
+            </table>
+        </div>
+
+        <div class="api-info">
+            <p><strong>后端 API 地址:</strong> <span id="api-url"></span></p>
+        </div>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

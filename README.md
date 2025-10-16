@@ -1,5 +1,7 @@
 # Flask 用户管理系统 - Zeabur 部署演示
 
+[![Deployed on Zeabur](https://zeabur.com/deployed-on-zeabur-dark.svg)](https://zeabur.com/referral?referralCode=biyan113&utm_source=biyan113)
+
 这是一个完整的 Flask 全栈应用示例，演示如何使用 Dockerfile 部署到 Zeabur 平台，支持单体部署和前后端分离部署两种方式。
 
 ## 项目功能
